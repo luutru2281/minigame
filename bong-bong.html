@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Chạm bong bóng</title>
+<meta name="claude:search" content="Trò chơi chạm bong bóng để thư giãn. Người chơi chạm vào bong bóng đang bay lên để làm nổ, không tính giờ và không có thua.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;--bg:#dff1f4;--ink:#17414f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#102a36;--ink:#dff1f4}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#102a36;--ink:#dff1f4}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.4 system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;gap:8px}
+h1{font-size:1.15rem;margin:0}
+button{font:inherit;color:inherit;background:none;border:2px solid;border-radius:99px;padding:6px 14px}
+#san{flex:1;position:relative;overflow:hidden;touch-action:manipulation}
+.bb{position:absolute;border:0;padding:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff 0 8%,hsl(var(--h) 75% 75% / .8) 30%,hsl(var(--h) 65% 55% / .75))}
+.no{transform:scale(1.5);opacity:0;transition:.18s}
+p{text-align:center;margin:0;padding:10px}
+</style>
+</head>
+<body>
+<header><h1>Chạm bong bóng</h1><span>Đã nổ: <b id="d">0</b></span><button id="am" aria-pressed="true">Tiếng: bật</button></header>
+<main id="san"></main>
+<p>Cứ từ từ chạm. Không tính giờ, không có thua.</p>
+<script>
+const san=document.getElementById('san'),am=document.getElementById('am');
+let n=0,tieng=true,ac;
+am.onclick=()=>{tieng=!tieng;am.textContent='Tiếng: '+(tieng?'bật':'tắt');am.setAttribute('aria-pressed',tieng)};
+function pop(){
+  if(!tieng)return;
+  try{ac=ac||new AudioContext();ac.resume();
+  const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.frequency.setValueAtTime(300+Math.random()*300,t);o.frequency.exponentialRampToValueAtTime(900,t+.08);
+  g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.12);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.13)}catch(e){}
+}
+const ds=[];
+function tao(y){
+  if(ds.length>14||document.hidden)return;
+  const e=document.createElement('button'),s=60+Math.random()*50;
+  e.className='bb';e.setAttribute('aria-label','Bong bóng');
+  e.style.cssText=`width:${s}px;height:${s}px;--h:${Math.random()*360}`;
+  const b={e,s,x:Math.random()*Math.max(0,san.clientWidth-s),y:y??san.clientHeight,v:25+Math.random()*30};
+  const no=()=>{const i=ds.indexOf(b);if(i<0)return;ds.splice(i,1);e.classList.add('no');pop();document.getElementById('d').textContent=++n;setTimeout(()=>e.remove(),200)};
+  e.onpointerdown=no;e.onclick=no;
+  ds.push(b);san.append(e);ve(b);
+}
+const ve=b=>{b.e.style.left=b.x+'px';b.e.style.top=b.y+'px'};
+let truoc=performance.now();
+function chay(t){
+  const dt=Math.min(.05,(t-truoc)/1000);truoc=t;
+  for(let i=ds.length-1;i>=0;i--){const b=ds[i];b.y-=b.v*dt;ve(b);if(b.y<-b.s){b.e.remove();ds.splice(i,1)}}
+  requestAnimationFrame(chay);
+}
+for(let i=0;i<7;i++)tao(Math.random()*san.clientHeight*.8);
+setInterval(tao,800);requestAnimationFrame(chay);
+</script>
+</body>
+</html>
