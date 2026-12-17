@@ -11,7 +11,14 @@
 :root[data-theme="dark"]{color-scheme:dark;--bg:#14251a;--ink:#e3f2d8}
 body{margin:0;background:var(--bg);color:var(--ink);font:18px system-ui,sans-serif;text-align:center}
 canvas{width:100%;max-width:720px;aspect-ratio:2/1;display:block;margin:auto;background:#bfe6f2}
-nav{display:flex;gap:12px;justify-content:center;padding:14px}
+nav{display:flex;justify-content:space-between;align-items:center;max-width:720px;margin:auto;padding:16px 20px;background:#10171a;border-radius:24px}
+#joy{width:130px;height:130px;border-radius:50%;border:3px solid #8a9599;position:relative;flex:none}
+#num{position:absolute;left:37px;top:37px;width:56px;height:56px;border-radius:50%;background:#22a878;border:2px solid #dff}
+#A,#B{width:76px;height:76px;border-radius:50%;padding:0;color:#fff;border-color:#fff}
+#A{background:#1f9d6e}#B{background:#c9363b;margin-right:10px;vertical-align:40px}
+#P{color:#fff;padding:8px 12px}
+#joy,#A,#B{touch-action:none}
+canvas,nav{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 button{font:inherit;font-weight:700;color:inherit;background:none;border:2px solid;border-radius:14px;padding:18px 24px;touch-action:none;user-select:none;-webkit-user-select:none}
 h1{font-size:1.2rem;margin:10px}
 </style>
@@ -19,7 +26,8 @@ h1{font-size:1.2rem;margin:10px}
 <body>
 <h1>Bé Nón Lá đi đồng</h1>
 <canvas id="c" width="480" height="240" aria-label="Màn chơi"></canvas>
-<nav><button id="L">◀ Lùi</button><button id="R">Tới ▶</button><button id="J">Nhảy</button></nav>
+<nav><div id="joy" aria-label="Cần gạt di chuyển"><div id="num"></div></div><button id="P" aria-label="Tạm dừng">❚❚</button><div><button id="B" aria-label="Chạy nhanh">B</button><button id="A" aria-label="Nhảy">A</button></div></nav>
+<div>A: nhảy, B: giữ để chạy nhanh</div>
 <p id="s" aria-live="polite"></p>
 <script>
 const x=document.getElementById('c').getContext('2d'),s=document.getElementById('s'),k={};
@@ -29,13 +37,25 @@ function moi(){
   p={x:40,y:G,vy:0};diem=0;xong=false;mang=3;gio=0;
   sen=Array.from({length:18},(_,i)=>({x:180+i*130,y:i%3?170:120}));
   const so=4+vong*2;oc=Array.from({length:so},(_,i)=>({g:380+i*1970/(so-1),x:380+i*1970/(so-1)}));
-  s.textContent='Nhặt hạt sen và đi về nhà. Bạn có 3 mạng, coi chừng ốc bò qua lại.';
+  s.textContent='Nhấn giữ nửa phải màn chơi để đi tới, nửa trái để lùi. Bạn có 3 mạng, coi chừng ốc bò qua lại.';
 }
-for(const [id,t] of [['L','l'],['R','r'],['J','j']]){
+let dung=false;
+document.getElementById('P').onclick=e=>{dung=!dung;e.currentTarget.textContent=dung?'▶':'❚❚'};
+const joy=document.getElementById('joy'),num=document.getElementById('num');
+const gat=e=>{const r=joy.getBoundingClientRect();let dx=e.clientX-r.x-r.width/2,dy=e.clientY-r.y-r.height/2;const d=Math.max(1,Math.hypot(dx,dy)/40);dx/=d;dy/=d;num.style.transform=`translate(${dx}px,${dy}px)`;k.l=dx<-12;k.r=dx>12};
+joy.onpointerdown=e=>{joy.setPointerCapture(e.pointerId);gat(e)};
+joy.onpointermove=e=>{if(joy.hasPointerCapture(e.pointerId))gat(e)};
+joy.onpointerup=joy.onpointercancel=()=>{k.l=k.r=false;num.style.transform=''};
+for(const [id,t] of [['A','j'],['B','b']]){
   const b=document.getElementById(id);
   b.onpointerdown=e=>{k[t]=true;b.setPointerCapture(e.pointerId)};
   b.onpointerup=b.onpointercancel=()=>k[t]=false;
 }
+const man=document.getElementById('c');
+man.onpointerdown=e=>{const huong=e.offsetX<man.clientWidth/2?'l':'r';man.setPointerCapture(e.pointerId);k[huong]=true;
+  const tha=v=>{if(v.pointerId!==e.pointerId)return;k[huong]=false;man.removeEventListener('pointerup',tha);man.removeEventListener('pointercancel',tha)};
+  man.addEventListener('pointerup',tha);man.addEventListener('pointercancel',tha)};
+oncontextmenu=e=>e.preventDefault();
 const phim={ArrowLeft:'l',ArrowRight:'r',ArrowUp:'j',' ':'j'};
 onkeydown=e=>{if(phim[e.key]){k[phim[e.key]]=true;e.preventDefault()}if(e.key==='Enter'&&xong){vong=tiep;moi()}};
 onkeyup=e=>{if(phim[e.key])k[phim[e.key]]=false};
@@ -44,7 +64,7 @@ const h=(a,b,w,c,m)=>{x.fillStyle=m;x.fillRect(a,b,w,c)};
 function buoc(){
   if(xong){if(k.j){k.j=false;vong=tiep;moi()}return}
   gio++;oc.forEach((a,i)=>a.x=a.g+Math.sin(gio*(.01+vong*.005)+i)*(15+vong*8));
-  p.x=Math.max(10,p.x+((k.r?1:0)-(k.l?1:0))*2.6);
+  p.x=Math.max(10,p.x+((k.r?1:0)-(k.l?1:0))*(k.b?4.2:2.6));
   if(k.j&&p.y>=G)p.vy=-10;
   p.vy+=.45;p.y=Math.min(G,p.y+p.vy);
   sen=sen.filter(a=>{const an=Math.abs(a.x-p.x)<18&&Math.abs(a.y-(p.y-20))<28;if(an)diem++;return !an});
@@ -64,12 +84,13 @@ function ve(){
   o(p.x,p.y-30,9,'#f2c9a0');
   x.fillStyle='#e8d28a';x.beginPath();x.moveTo(p.x-19,p.y-32);x.lineTo(p.x,p.y-50);x.lineTo(p.x+19,p.y-32);x.fill();
   x.restore();
-  x.fillStyle='#24431f';x.font='bold 16px system-ui';x.fillText('Vòng '+vong+'/5   Hạt sen: '+diem+'   Mạng: '+mang,12,24);
+  x.fillStyle='#24431f';x.font='bold 16px system-ui';x.fillText('Vòng '+vong+'/5   Hạt sen: '+diem,12,24);
+  h(12,34,126,12,'#24431f');h(14,36,Math.max(0,mang)*122/3,8,'#2fc48d');
 }
 let truoc=performance.now(),du=0;
 function chay(t){
   du=Math.min(100,du+t-truoc);truoc=t;
-  while(du>=16.6){buoc();du-=16.6}
+  while(du>=16.6){if(!dung)buoc();du-=16.6}
   ve();requestAnimationFrame(chay);
 }
 moi();requestAnimationFrame(chay);
